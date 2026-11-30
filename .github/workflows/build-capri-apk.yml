@@ -73,3 +73,22 @@ jobs:
           path: |
             out/Capri-android-debug.apk
             out/SHA256SUMS.txt
+
+      # Direct .apk download (not a zip artifact): publish as a GitHub Release
+      # asset at a stable URL served from github.com.
+      - name: Publish direct APK release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK="out/Capri-android-debug.apk"
+          TAG="capri-android-latest"
+          NOTES="Capri Android debug APK — built from ${GITHUB_SHA::12} at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$APK" --title "Capri Android Debug APK" --notes "$NOTES"
+          fi
+          echo "Direct APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/Capri-android-debug.apk"
